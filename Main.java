@@ -2,6 +2,7 @@ import java.util.Scanner;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Optional;
 
 public class Main {
 
@@ -23,6 +24,8 @@ public class Main {
                 case "4" -> mostrarLista("COMPLETADAS", gestor.listarCompletadas());
                 case "5" -> mostrarLista("POR URGENCIA", gestor.listarPorUrgencia());
                 case "6" -> completarTarea();
+                case "7" -> editarTarea();
+                case "8" -> eliminarTarea();
                 case "0" -> {
                     System.out.println("\n ¡Hasta luego, Mier!");
                     continuar = false;
@@ -135,6 +138,114 @@ public class Main {
             return null;
         }
     }
+
+    private static void editarTarea() {
+         System.out.println("\n--- EDITAR TAREA ---");
+      
+         List<Tarea> todas = gestor.listarTodas();
+         if (todas.isEmpty()) {
+             System.out.println(" (No hay tareas que editar)");
+             return;
+         }
+
+         for (Tarea t : todas) {
+             System.out.println(" " + t);
+         }
+    
+         Integer id = pedirId();
+         if (id == null) {
+             return;
+         }
+        
+         Optional<Tarea> encontrada = gestor.buscarPorId(id);
+         if (encontrada.isEmpty()) {
+             System.out.println("\n❌ No existe ninguna tarea con el id " + id);
+             return;
+         }
+
+         Tarea tarea = encontrada.get();
+         System.out.println("\nEditando: " + tarea);
+         System.out.println("(pulsa Enter para dejar un campo sin cambios)\n");
+
+         try {
+              System.out.print("Título [" + tarea.getTitulo() + "]: ");
+              String nuevoTitulo = sc.nextLine().trim();
+              if (!nuevoTitulo.isBlank()) {
+                  tarea.setTitulo(nuevoTitulo);
+              }
+ 
+              System.out.print("Descripción [" + tarea.getDescripcion() + "]: ");
+              String nuevaDescripcion = sc.nextLine().trim();
+              if (!nuevaDescripcion.isBlank()) {
+                  tarea.setDescripcion(nuevaDescripcion);
+              }
+
+              System.out.print("Prioridad [" + tarea.getPrioridad() + "]: ");
+              String textoPrioridad = sc.nextLine().trim().toUpperCase();
+              if (!textoPrioridad.isBlank()) {
+                  try {
+                       tarea.setPrioridad(Prioridad.valueOf(textoPrioridad));
+                  } catch (IllegalArgumentException e) {
+                      System.out.println("\n❌ Prioridad no válida. Escribe BAJA, MEDIA o ALTA.");
+                      return;
+                  }
+              }
+
+              String fechaActual = (tarea.getFechaEntrega() != null) 
+                     ? tarea.getFechaEntrega().toString() 
+                     : "sin fecha";
+              System.out.print("Fecha entrega AAAA-MM-DD [" + fechaActual + "]: ");
+              String textoFecha = sc.nextLine().trim();
+              if (!textoFecha.isBlank()) {
+                  tarea.setFechaEntrega(LocalDate.parse(textoFecha));
+              }
+
+              System.out.println("\n✅ Tarea actualizada: " + tarea);
+          } catch (IllegalArgumentException e) {
+              System.out.println("\n❌ Error: " + e.getMessage());
+          } catch (DateTimeParseException e) {
+              System.out.println("\n❌ Fecha no válida. Usa el formato AAAA-MM-DD");
+          }
+    }
+    
+    private static void eliminarTarea() {
+    System.out.println("\n--- ELIMINAR TAREA ---");
+
+    List<Tarea> todas = gestor.listarTodas();
+    if (todas.isEmpty()) {
+        System.out.println("   (no hay tareas que eliminar)");
+        return;
+    }
+    for (Tarea t : todas) {
+        System.out.println("   " + t);
+    }
+
+    Integer id = pedirId();
+    if (id == null) {
+        return;
+    }
+
+    Optional<Tarea> encontrada = gestor.buscarPorId(id);
+    if (encontrada.isEmpty()) {
+        System.out.println("\n❌ No existe ninguna tarea con el id " + id);
+        return;
+    }
+
+    System.out.println("\nVas a eliminar: " + encontrada.get());
+    System.out.print("¿Seguro? (s/n): ");
+    String respuesta = sc.nextLine().trim().toLowerCase();
+
+    if (!respuesta.equals("s")) {
+        System.out.println("\n↩️  Cancelado, no se eliminó nada");
+        return;
+    }
+
+    if (gestor.eliminar(id)) {
+        System.out.println("\n🗑️  Tarea eliminada");
+    } else {
+        System.out.println("\n❌ No se pudo eliminar");
+    }
+}
   
 }      
 
